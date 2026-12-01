@@ -106,6 +106,14 @@ Base de datos: si usas la RDS acoplada a EB, la app arma la conexión con `RDS_H
 `RDS_DB_NAME`, `RDS_USERNAME` y `RDS_PASSWORD`. Si usas una RDS independiente, define `DATABASE_URL`
 (tiene prioridad). Las URLs `postgres://` se normalizan a `postgresql://`.
 
+## Observabilidad (New Relic)
+La app arranca con el agente de Python (`newrelic-admin run-program gunicorn ...`, tanto en el `Dockerfile` como en el `Procfile`).
+Se configura solo con variables de entorno: `NEW_RELIC_LICENSE_KEY` (sin ella el agente no reporta, la app funciona igual)
+y `NEW_RELIC_APP_NAME` (por defecto `devops-flask`).
+- ECS/Fargate: crear el parámetro SSM `/devops-flask/NEW_RELIC_LICENSE_KEY` (SecureString); `taskdef.json` lo inyecta como secreto.
+  Si el parámetro no existe, la tarea no arranca.
+- Elastic Beanstalk: `eb setenv NEW_RELIC_LICENSE_KEY=<clave> NEW_RELIC_APP_NAME=devops-flask`.
+
 ## Integración continua (AWS CodeBuild)
 `buildspec.yml` ejecuta los tests y genera el bundle de Elastic Beanstalk en cada build. El rol de CodeBuild
 necesita permisos de S3 sobre el bucket de artefactos y de CloudWatch Logs para publicar los logs.
