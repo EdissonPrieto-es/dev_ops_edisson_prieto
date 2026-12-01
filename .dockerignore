@@ -16,5 +16,3 @@ tests
 *.log
 .env
 docker-compose.yml
-.ebextensions
-Procfile
