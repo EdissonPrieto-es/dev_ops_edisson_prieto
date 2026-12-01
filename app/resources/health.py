@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from ..extensions import db
 
-# Written into the deployment bundle so each Elastic Beanstalk version is distinguishable.
+# Written into the deployment bundle so each deployed image is distinguishable.
 VERSION_FILE = Path(__file__).resolve().parents[2] / "VERSION"
 
 

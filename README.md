@@ -18,8 +18,10 @@ app/
 tests/             # pytest (SQLite en memoria)
 postman/           # colección y environments de Postman (escenarios de prueba)
 wsgi.py            # punto de entrada (gunicorn wsgi:app)
-Procfile           # comando web (gunicorn en :8000)
-.ebextensions/     # configuración de Elastic Beanstalk
+Dockerfile         # imagen del contenedor (gunicorn en :8000)
+buildspec.yml      # CodeBuild: tests y build/push de la imagen a ECR
+appspec.yaml       # CodeDeploy (blue/green en ECS Fargate)
+taskdef.json       # definición de tarea de ECS
 docker-compose.yml # PostgreSQL local
 ```
 
@@ -89,31 +91,19 @@ npx newman run postman/blacklist.postman_collection.json -e postman/aws.postman_
 
 Documentación publicada en Postman: https://documenter.getpostman.com/view/14888456/2sBYHSxg4g
 
-## Despliegue en AWS Elastic Beanstalk
-Plataforma: **Python 3.12 en Amazon Linux 2023**. EB instala `requirements.txt` y arranca el `Procfile`
-(gunicorn en `:8000` detrás de nginx). `.ebextensions/01-app.config` cambia el chequeo de salud a `/health`.
-
-```bash
-pip install awsebcli
-eb init -p "python-3.12" dev-ops-app --region us-east-1
-eb create dev-ops-env --database.engine postgres   # o sin --database y usar DATABASE_URL
-eb setenv SECRET_KEY=<valor> JWT_SECRET_KEY=<valor-de-32+-caracteres> API_TOKEN=<token-estatico>
-eb deploy        # sube el último commit (git), no los cambios sin commitear
-eb open          # abrir /health
-```
-
-Base de datos: si usas la RDS acoplada a EB, la app arma la conexión con `RDS_HOSTNAME`, `RDS_PORT`,
-`RDS_DB_NAME`, `RDS_USERNAME` y `RDS_PASSWORD`. Si usas una RDS independiente, define `DATABASE_URL`
-(tiene prioridad). Las URLs `postgres://` se normalizan a `postgresql://`.
+## Despliegue en AWS (ECS Fargate)
+La imagen se construye en CodeBuild, se publica en ECR y CodePipeline la despliega en ECS Fargate detrás de un ALB
+con CodeDeploy (blue/green). La infraestructura (RDS, ALB, ECS, pipeline y parámetros SSM) está definida con Terraform.
+La app lee `DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`, `API_TOKEN` y `NEW_RELIC_LICENSE_KEY` desde SSM
+(`/devops-flask/*`, ver `taskdef.json`). Las URLs `postgres://` se normalizan a `postgresql://`.
 
 ## Observabilidad (New Relic)
-La app arranca con el agente de Python (`newrelic-admin run-program gunicorn ...`, tanto en el `Dockerfile` como en el `Procfile`).
+La app arranca con el agente de Python (`newrelic-admin run-program gunicorn ...`, en el `Dockerfile`).
 Se configura solo con variables de entorno: `NEW_RELIC_LICENSE_KEY` (sin ella el agente no reporta, la app funciona igual)
 y `NEW_RELIC_APP_NAME` (por defecto `devops-flask`).
-- ECS/Fargate: crear el parámetro SSM `/devops-flask/NEW_RELIC_LICENSE_KEY` (SecureString); `taskdef.json` lo inyecta como secreto.
+- Crear el parámetro SSM `/devops-flask/NEW_RELIC_LICENSE_KEY` (SecureString); `taskdef.json` lo inyecta como secreto.
   Si el parámetro no existe, la tarea no arranca.
-- Elastic Beanstalk: `eb setenv NEW_RELIC_LICENSE_KEY=<clave> NEW_RELIC_APP_NAME=devops-flask`.
 
 ## Integración continua (AWS CodeBuild)
-`buildspec.yml` ejecuta los tests y genera el bundle de Elastic Beanstalk en cada build. El rol de CodeBuild
+`buildspec.yml` ejecuta los tests, construye la imagen y la publica en ECR, y entrega `imageDetail.json`, `taskdef.json` y `appspec.yaml` a CodeDeploy. El rol de CodeBuild
 necesita permisos de S3 sobre el bucket de artefactos y de CloudWatch Logs para publicar los logs.
