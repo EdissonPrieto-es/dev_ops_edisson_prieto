@@ -225,3 +225,5 @@ __marimo__/
 
 # Versión del bundle de despliegue (se agrega al zip al empaquetar)
 VERSION
+stress/resultados*
+.venv-stress/
