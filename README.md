@@ -68,7 +68,7 @@ Responde `200` con `blacklisted: false` y `blocked_reason: null` si el email no 
 ## Pruebas con Postman
 `postman/` contiene la colección `blacklist.postman_collection.json` y dos environments:
 `local.postman_environment.json` (`http://localhost:5000`, token `dev-static-token`) y
-`aws.postman_environment.json` (URL de Elastic Beanstalk; el `api_token` va vacío y se completa en Postman,
+`aws.postman_environment.json` (URL del ALB de Fargate; el `api_token` va vacío y se completa en Postman,
 nunca en el repo).
 
 La colección tiene 15 escenarios con tests y un ejemplo de respuesta guardado en cada uno:
