@@ -100,7 +100,8 @@ La app lee `DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`, `API_TOKEN` y `NEW_RE
 ## Observabilidad (New Relic)
 La app arranca con el agente de Python (`newrelic-admin run-program gunicorn ...`, en el `Dockerfile`).
 Se configura solo con variables de entorno: `NEW_RELIC_LICENSE_KEY` (sin ella el agente no reporta, la app funciona igual)
-y `NEW_RELIC_APP_NAME` (por defecto `devops-flask`).
+y `NEW_RELIC_APP_NAME` (`devops-flask-local` por defecto; `taskdef.json` usa `devops-flask-fargate`, así
+los datos de local y de la nube no se mezclan en New Relic).
 - Crear el parámetro SSM `/devops-flask/NEW_RELIC_LICENSE_KEY` (SecureString); `taskdef.json` lo inyecta como secreto.
   Si el parámetro no existe, la tarea no arranca.
 

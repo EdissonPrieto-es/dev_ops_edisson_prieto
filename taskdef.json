@@ -18,6 +18,9 @@
       "portMappings": [
         { "containerPort": 8000, "protocol": "tcp" }
       ],
+      "environment": [
+        { "name": "NEW_RELIC_APP_NAME", "value": "devops-flask-fargate" }
+      ],
       "secrets": [
         { "name": "SECRET_KEY", "valueFrom": "arn:aws:ssm:us-east-1:<ACCOUNT_ID>:parameter/devops-flask/SECRET_KEY" },
         { "name": "JWT_SECRET_KEY", "valueFrom": "arn:aws:ssm:us-east-1:<ACCOUNT_ID>:parameter/devops-flask/JWT_SECRET_KEY" },
